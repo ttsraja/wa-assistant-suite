@@ -48,10 +48,11 @@ const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const cleanEnv = { ...process.env };
 delete cleanEnv.npm_config_workspace;
 delete cleanEnv.npm_config_workspaces;
+delete cleanEnv.npm_config_allow_scripts;
 delete cleanEnv.INIT_CWD;
 
 console.log('[stage-engine] Installing production dependencies in .staged-engine...');
-execFileSync(npmCmd, ['install', '--omit=dev', '--no-audit', '--no-fund'], {
+execFileSync(npmCmd, ['install', '--omit=dev', '--no-audit', '--no-fund', '--ignore-scripts'], {
     cwd: stageDir,
     env: cleanEnv,
     stdio: 'inherit',
