@@ -43,11 +43,17 @@ const stagedPkg = {
 };
 writeFileSync(path.join(stageDir, 'package.json'), JSON.stringify(stagedPkg, null, 2) + '\n');
 
-// 3. Install standalone production dependencies
+// 3. Install standalone production dependencies (strip parent workspace env vars)
 const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+const cleanEnv = { ...process.env };
+delete cleanEnv.npm_config_workspace;
+delete cleanEnv.npm_config_workspaces;
+delete cleanEnv.INIT_CWD;
+
 console.log('[stage-engine] Installing production dependencies in .staged-engine...');
 execFileSync(npmCmd, ['install', '--omit=dev', '--no-audit', '--no-fund'], {
     cwd: stageDir,
+    env: cleanEnv,
     stdio: 'inherit',
     shell: process.platform === 'win32',
 });
