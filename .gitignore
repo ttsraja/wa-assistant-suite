@@ -110,3 +110,4 @@ memory/
 
 # --- Workspace lockfiles (root package-lock.json IS committed) ---------------
 apps/*/package-lock.json
+apps/desktop/.staged-engine/

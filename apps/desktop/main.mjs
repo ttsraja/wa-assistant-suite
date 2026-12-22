@@ -3,7 +3,7 @@
  * Starts core-engine with portable userData paths, loads control-center UI.
  */
 
-import { app, BrowserWindow, shell } from 'electron';
+import { app, BrowserWindow, dialog, shell } from 'electron';
 
 // Menu bar / About name (packaged builds also set CFBundleName via electron-builder).
 app.setName('WA Assistant Suite');
@@ -167,7 +167,15 @@ function createWindow(baseUrl) {
         show: false,
     });
 
-    mainWindow.once('ready-to-show', () => mainWindow?.show());
+    const showFallbackTimer = setTimeout(() => {
+        if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
+            mainWindow.show();
+        }
+    }, 5000);
+    mainWindow.once('ready-to-show', () => {
+        clearTimeout(showFallbackTimer);
+        mainWindow?.show();
+    });
 
     mainWindow.webContents.setWindowOpenHandler(({ url }) => {
         shell.openExternal(url);
@@ -240,6 +248,12 @@ app.whenReady().then(async () => {
         createWindow(info.baseUrl);
     } catch (e) {
         console.error('[desktop] Failed to start:', e);
+        try {
+            dialog.showErrorBox(
+                'WA Assistant Suite — Startup Error',
+                `The background engine failed to start:\n\n${e?.message || String(e)}`
+            );
+        } catch { /* ignore */ }
         app.quit();
     }
 

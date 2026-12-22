@@ -12,12 +12,13 @@
   "scripts": {
     "dev": "node ./run-dev.mjs",
     "start": "node ./run-dev.mjs",
-    "pack": "electron-builder --dir",
-    "dist": "electron-builder",
-    "dist:mac": "CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac",
-    "dist:win": "electron-builder --win",
-    "dist:mac:dir": "CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac dir --arm64",
-    "dist:mac:unsigned": "CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac dmg zip --arm64"
+    "stage:engine": "node ./scripts/stage-engine.mjs",
+    "pack": "npm run stage:engine && electron-builder --dir",
+    "dist": "npm run stage:engine && electron-builder",
+    "dist:mac": "npm run stage:engine && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac",
+    "dist:win": "npm run stage:engine && electron-builder --win",
+    "dist:mac:dir": "npm run stage:engine && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac dir --arm64",
+    "dist:mac:unsigned": "npm run stage:engine && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac dmg zip --arm64"
   },
   "devDependencies": {
     "electron": "^33.4.11",
@@ -46,13 +47,10 @@
         ]
       },
       {
-        "from": "../core-engine",
+        "from": ".staged-engine",
         "to": "core-engine",
         "filter": [
-          "src/**/*",
-          "prisma/schema.prisma",
-          "package.json",
-          ".env"
+          "**/*"
         ]
       },
       {

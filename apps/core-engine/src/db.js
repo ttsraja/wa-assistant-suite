@@ -67,22 +67,42 @@ export const REQUIRED_MODELS = Object.freeze([
     'PendingApproval',
 ]);
 
+import { createRequire } from 'module';
+
+const require = createRequire(import.meta.url);
+
+/**
+ * Resolve the local Prisma CLI entrypoint so `db push` works in packaged
+ * Electron apps without requiring global Node.js / npm / npx on PATH.
+ */
+function resolvePrismaCliPath() {
+    try {
+        return require.resolve('prisma/build/index.js', { paths: [PACKAGE_ROOT] });
+    } catch {
+        return null;
+    }
+}
+
 /**
  * Run `prisma db push` for the active DATABASE_URL (additive; preserves rows).
  */
 async function pushPrismaSchema(reason = 'schema sync') {
     await disconnectPrisma();
     console.log(`🗄️  Applying Prisma schema (${reason})...`);
+    const prismaCli = resolvePrismaCliPath();
+    const cmd = prismaCli ? process.execPath : (process.platform === 'win32' ? 'npx.cmd' : 'npx');
+    const args = prismaCli
+        ? [prismaCli, 'db', 'push', '--skip-generate', '--schema', 'prisma/schema.prisma']
+        : ['prisma', 'db', 'push', '--skip-generate', '--schema', 'prisma/schema.prisma'];
+    const env = prismaCli
+        ? { ...process.env, ELECTRON_RUN_AS_NODE: '1' }
+        : { ...process.env };
     try {
-        await execFileAsync(
-            process.platform === 'win32' ? 'npx.cmd' : 'npx',
-            ['prisma', 'db', 'push', '--skip-generate', '--schema', 'prisma/schema.prisma'],
-            {
-                cwd: PACKAGE_ROOT,
-                env: { ...process.env },
-                maxBuffer: 10 * 1024 * 1024,
-            }
-        );
+        await execFileAsync(cmd, args, {
+            cwd: PACKAGE_ROOT,
+            env,
+            maxBuffer: 10 * 1024 * 1024,
+        });
     } catch (err) {
         const stderr = err.stderr?.toString?.() || err.message;
         throw new Error(`Failed to apply database schema: ${stderr}`);
